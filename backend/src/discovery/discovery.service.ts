@@ -3,6 +3,7 @@ import { Prisma, UserLifecycleStatus } from '@prisma/client';
 
 import { DiscoveryQueryDto } from '../common/dto/pagination.dto';
 import { isEffectivePremium, PREMIUM_USER_SELECT } from '../common/premium/effective-premium';
+import { omitPrivateProfileFields } from '../common/utils/private-profile-fields';
 import { getRatingSummariesForUsers } from '../common/utils/rating-summary';
 import { normalizeProfileRow } from '../common/utils/profile-photo-url';
 import { PrismaService } from '../prisma/prisma.service';
@@ -108,14 +109,12 @@ export class DiscoveryService {
     }
 
     const handicapFilter: Prisma.ProfileWhereInput = {};
-    if (query.handicapMin !== undefined || query.handicapMax !== undefined) {
-      handicapFilter.handicap = {};
-      if (query.handicapMin !== undefined) {
-        handicapFilter.handicap.gte = query.handicapMin;
-      }
-      if (query.handicapMax !== undefined) {
-        handicapFilter.handicap.lte = query.handicapMax;
-      }
+    // App versions up to 1.0.2 always send handicapMin=0, meaning "no minimum". Applying it
+    // would hide plus handicaps (stored as negatives) and members without a handicap.
+    const handicapMin =
+      query.handicapMin !== undefined && query.handicapMin > 0 ? query.handicapMin : undefined;
+    if (handicapMin !== undefined || query.handicapMax !== undefined) {
+      handicapFilter.handicap = { gte: handicapMin, lte: query.handicapMax };
     }
 
     const pageSize = Math.min(query.pageSize ?? 50, 100);
@@ -197,7 +196,7 @@ export class DiscoveryService {
     const ratingMap = await getRatingSummariesForUsers(this.prisma, userIds);
 
     return pageRows.map(({ row, distanceMiles }) => {
-      const normalized = normalizeProfileRow(row);
+      const normalized = omitPrivateProfileFields(normalizeProfileRow(row));
       const rating = ratingMap.get(row.userId);
       return {
         ...normalized,

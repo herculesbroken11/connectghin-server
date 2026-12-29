@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { Profile } from '@prisma/client';
 
 import { isEffectivePremium, PREMIUM_USER_SELECT } from '../common/premium/effective-premium';
+import { omitPrivateProfileFields } from '../common/utils/private-profile-fields';
 import { normalizeProfileRow } from '../common/utils/profile-photo-url';
 import { getRatingSummaryForUser } from '../common/utils/rating-summary';
 import { PrismaService } from '../prisma/prisma.service';
@@ -79,7 +80,7 @@ export class ProfilesService {
       throw new NotFoundException('Profile not found');
     }
     const ratingSummary = await getRatingSummaryForUser(this.prisma, userId);
-    const normalized = normalizeProfileRow(row);
+    const normalized = omitPrivateProfileFields(normalizeProfileRow(row));
     return {
       ...normalized,
       isPremium: isEffectivePremium(row.user),

@@ -4,6 +4,7 @@ import { NotificationType } from '@prisma/client';
 import { ChatGateway } from '../chat/chat.gateway';
 import { isEffectivePremium, PREMIUM_USER_SELECT } from '../common/premium/effective-premium';
 import { NotificationsService } from '../notifications/notifications.service';
+import { omitPrivateFieldsFromUser } from '../common/utils/private-profile-fields';
 import { normalizeUserProfilePhotos } from '../common/utils/profile-photo-url';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -64,7 +65,7 @@ export class ConversationsService {
         ...r.conversation,
         participants: r.conversation.participants.map((p) => ({
           ...p,
-          user: normalizeUserProfilePhotos(p.user) ?? p.user,
+          user: omitPrivateFieldsFromUser(normalizeUserProfilePhotos(p.user) ?? p.user),
         })),
       },
       unreadCount: unreadMap.get(r.conversation.id) ?? 0,

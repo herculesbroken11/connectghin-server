@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { isEffectivePremium, PREMIUM_USER_SELECT } from '../common/premium/effective-premium';
+import { omitPrivateFieldsFromUser } from '../common/utils/private-profile-fields';
 import { getRatingSummariesForUsers } from '../common/utils/rating-summary';
 import { normalizeUserProfilePhotos } from '../common/utils/profile-photo-url';
 import { PrismaService } from '../prisma/prisma.service';
@@ -55,7 +56,7 @@ export class MatchesService {
       const peerId = m.userOneId === userId ? m.userTwoId : m.userOneId;
       const chat = peerIndex.get(peerId);
       const enrichUser = (u: typeof m.userOne) => {
-        const normalized = normalizeUserProfilePhotos(u) ?? u;
+        const normalized = omitPrivateFieldsFromUser(normalizeUserProfilePhotos(u) ?? u);
         const rating = ratingMap.get(u.id);
         return {
           ...normalized,
